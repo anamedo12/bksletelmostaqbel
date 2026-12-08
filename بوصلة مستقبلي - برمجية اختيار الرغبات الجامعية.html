@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوصلة مستقبلي | برمجية اختيار الأهداف والرغبات الجامعية</title>
+    <!-- تحميل خط Cairo و Tajawal من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- تحميل مكتبة Tailwind CSS للتنسيق المتجاوب -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تحميل أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        teal: {
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* تنسيقات مخصصة للحركات والانتقالات والطباعة */
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+
+        .station-section {
+            display: none;
+            animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .station-section.active {
+            display: block;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .triangle-card {
+            transition: all 0.3s ease;
+        }
+        .triangle-card:hover {
+            transform: translateY(-6px);
+        }
+
+        /* تنسيقات شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0d9488;
+            border-radius: 4px;
+        }
+
+        /* تنسيقات الطباعة لبطاقة خطة العمل النهائية */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-plan-card, #printable-plan-card * {
+                visibility: visible;
+            }
+            #printable-plan-card {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+                border: 2px solid #0f172a !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- رسالة تنبيه تفاعلية مخصصة (بديل alert) -->
+    <div id="toast-notification" class="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 hidden transition-all duration-300 max-w-md w-11/12">
+        <div id="toast-box" class="flex items-center gap-3 p-4 rounded-2xl shadow-2xl border text-white bg-navy-900 border-teal-500">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-gold-400 text-xl"></i>
+            <p id="toast-message" class="text-sm font-semibold leading-relaxed"></p>
+        </div>
+    </div>
+
+    <!-- الشريط العلوي والتنقل وشريط التقدم -->
+    <header class="sticky top-0 z-40 bg-navy-900 text-white shadow-lg border-b border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- الشعار والعنوان -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="goToStation(0)">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 flex items-center justify-center shadow-md border border-teal-400/30">
+                        <i class="fa-solid fa-compass text-gold-400 text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                            بوصلة مستقبلي
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-400 border border-gold-500/40">الثانوية العامة</span>
+                        </h1>
+                        <p class="text-xs text-slate-300 hidden sm:block">دليلك العلمي لاختيار الأهداف والرغبات الجامعية</p>
+                    </div>
+                </div>
+
+                <!-- أزرار المحطات السريعة (القائمة الرئيسية) -->
+                <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto py-1 max-w-full" aria-label="محطات البرمجية">
+                    <button onclick="goToStation(0)" id="nav-btn-0" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-teal-600 text-white shadow">
+                        <i class="fa-solid fa-house ml-1"></i> البداية
+                    </button>
+                    <button onclick="goToStation(1)" id="nav-btn-1" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-800 text-slate-300 hover:bg-slate-700">
+                        1. الميول
+                    </button>
+                    <button onclick="goToStation(2)" id="nav-btn-2" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-800 text-slate-300 hover:bg-slate-700">
+                        2. الكليات
+                    </button>
+                    <button onclick="goToStation(3)" id="nav-btn-3" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-800 text-slate-300 hover:bg-slate-700">
+                        3. المحاكي
+                    </button>
+                    <button onclick="goToStation(4)" id="nav-btn-4" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-800 text-slate-300 hover:bg-slate-700">
+                        4. الخطة
+                    </button>
+                </nav>
+            </div>
+
+            <!-- شريط التقدم (Progress Bar) -->
+            <div class="mt-3">
+                <div class="flex justify-between items-center text-xs text-slate-300 mb-1">
+                    <span id="progress-label" class="font-semibold text-teal-400">المحطة 0 من 4: الشاشة الرئيسية والأهداف</span>
+                    <span id="progress-percent" class="font-bold text-gold-400">20%</span>
+                </div>
+                <div class="w-full h-2.5 bg-navy-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                    <div id="progress-bar-fill" class="h-full bg-gradient-to-l from-gold-400 via-teal-400 to-teal-600 rounded-full transition-all duration-500" style="width: 20%;"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي للبرمجية -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- المحطة 0: الشاشة الرئيسية والأهداف التعليمية ومثلث الاختيار -->
+        <!-- ========================================================= -->
+        <section id="station-0" class="station-section active">
+            <!-- بانر ترحيبي -->
+            <div class="bg-gradient-to-bl from-navy-900 via-navy-800 to-teal-900 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden mb-8 border border-teal-700/40">
+                <div class="relative z-10 max-w-3xl">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/20 text-gold-400 text-xs sm:text-sm font-bold border border-gold-400/30 mb-4">
+                        <i class="fa-solid fa-sparkles"></i> رحلتك الذكية نحو الجامعة تبدأ من هنا
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-black leading-snug mb-4">
+                        اختيارك الجامعي ليس مجرد أرقام تنسيق.. بل <span class="text-teal-400">بناء لمستقبلك!</span>
+                    </h2>
+                    <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-6">
+                        أهلاً بك يا بطل الثانوية العامة! صُممت هذه البرمجية التعليمية التفاعلية لمساعدتك على اكتشاف ميولك الحقيقية، والتعرف على الكليات والتخصصات الحديثة في مصر، والتدرب عملياً على ترتيب رغباتك بعيداً عن الحيرة أو ضغط الآخرين.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button onclick="goToStation(1)" class="px-6 py-3.5 rounded-2xl bg-gradient-to-l from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-white font-extrabold shadow-lg shadow-teal-900/50 transition-all flex items-center gap-2 text-sm sm:text-base">
+                            <span>ابدأ رحلة الاكتشاف الآن</span>
+                            <i class="fa-solid fa-arrow-left"></i>
+                        </button>
+                        <div class="flex items-center gap-2 bg-navy-950/60 px-4 py-2.5 rounded-2xl border border-slate-700">
+                            <i class="fa-solid fa-user-graduate text-gold-400"></i>
+                            <input type="text" id="student-name-input" placeholder="اكتب اسمك هنا لطباعته في خطتك..." class="bg-transparent text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-none w-48 sm:w-56">
+                        </div>
+                    </div>
+                </div>
+                <!-- عنصر زخرفي -->
+                <div class="hidden lg:flex absolute left-10 top-1/2 -translate-y-1/2 w-56 h-56 rounded-full bg-teal-500/10 border border-teal-400/20 items-center justify-center">
+                    <i class="fa-solid fa-graduation-cap text-8xl text-gold-400/80"></i>
+                </div>
+            </div>
+
+            <!-- الأهداف السلوكية للبرمجية -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 mb-8">
+                <div class="flex items-center gap-3 mb-5">
+                    <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-bullseye"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-extrabold text-navy-900">الأهداف التعليمية للبرمجية</h3>
+                        <p class="text-xs text-slate-500">بنهاية تفاعلك مع محطات هذه البرمجية، ستكون قادراً على أن:</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</span>
+                        <p class="text-sm font-semibold text-slate-700">تحدد نمط ميولك المهنية والأكاديمية بدقة باستخدام مقياس الميول المبسط.</p>
+                    </div>
+                    <div class="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</span>
+                        <p class="text-sm font-semibold text-slate-700">تُميز بين الكليات التقليدية والتخصصات التكنولوجية الحديثة المتاحة لشعبتك.</p>
+                    </div>
+                    <div class="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</span>
+                        <p class="text-sm font-semibold text-slate-700">تُطبق قواعد ترتيب الرغبات في التنسيق مع تجنب أخطاء التوزيع الجغرافي.</p>
+                    </div>
+                    <div class="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">4</span>
+                        <p class="text-sm font-semibold text-slate-700">تُصمم خطة اختيار جامعي متوازنة تجمع بين شغفك وقدراتك ومتطلبات سوق العمل.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قاعدة مثلث الاختيار الجامعي التفاعلي -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200">
+                <div class="text-center max-w-2xl mx-auto mb-8">
+                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">القاعدة الذهبية</span>
+                    <h3 class="text-2xl font-extrabold text-navy-900 mt-2">مثلث الاختيار الجامعي المتوازن</h3>
+                    <p class="text-sm text-slate-600 mt-1">اضغط على أي ركن من أركان المثلث الثلاثة لاكتشاف دوره في قرارك الجامعي:</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- الركن 1: الشغف والميول -->
+                    <div onclick="showTriangleDetail('passion')" class="triangle-card cursor-pointer rounded-2xl p-6 bg-gradient-to-b from-teal-50 to-white border-2 border-teal-200 hover:border-teal-500 shadow-sm text-center">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-teal-600 text-white flex items-center justify-center text-3xl mb-4 shadow-md">
+                            <i class="fa-solid fa-heart-pulse"></i>
+                        </div>
+                        <h4 class="text-lg font-extrabold text-navy-900 mb-2">1. الشغف والميول</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">ما الذي تحب دراسته وممارسته دون ملل؟ الشغف هو وقود الاستمرار والتفوق في الجامعة.</p>
+                        <span class="inline-block mt-4 text-xs font-bold text-teal-700 bg-teal-100 px-3 py-1 rounded-full">اضغط للتفاصيل <i class="fa-solid fa-hand-pointer mr-1"></i></span>
+                    </div>
+
+                    <!-- الركن 2: القدرات والمهارات -->
+                    <div onclick="showTriangleDetail('skills')" class="triangle-card cursor-pointer rounded-2xl p-6 bg-gradient-to-b from-amber-50 to-white border-2 border-amber-200 hover:border-gold-500 shadow-sm text-center">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-gold-500 text-navy-950 flex items-center justify-center text-3xl mb-4 shadow-md">
+                            <i class="fa-solid fa-brain"></i>
+                        </div>
+                        <h4 class="text-lg font-extrabold text-navy-900 mb-2">2. القدرات والمهارات</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">ما المواد والمهارات التي تتقنها فعلاً؟ (التحليل، الحفظ، التواصل، الرسم، أم الحساب؟).</p>
+                        <span class="inline-block mt-4 text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full">اضغط للتفاصيل <i class="fa-solid fa-hand-pointer mr-1"></i></span>
+                    </div>
+
+                    <!-- الركن 3: سوق العمل -->
+                    <div onclick="showTriangleDetail('market')" class="triangle-card cursor-pointer rounded-2xl p-6 bg-gradient-to-b from-slate-100 to-white border-2 border-slate-300 hover:border-navy-800 shadow-sm text-center">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-navy-900 text-gold-400 flex items-center justify-center text-3xl mb-4 shadow-md">
+                            <i class="fa-solid fa-briefcase"></i>
+                        </div>
+                        <h4 class="text-lg font-extrabold text-navy-900 mb-2">3. احتياجات سوق العمل</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">ما التخصصات المطلوبة محلياً وعالمياً بعد 4 إلى 5 سنوات من تخرجك؟</p>
+                        <span class="inline-block mt-4 text-xs font-bold text-navy-900 bg-slate-200 px-3 py-1 rounded-full">اضغط للتفاصيل <i class="fa-solid fa-hand-pointer mr-1"></i></span>
+                    </div>
+                </div>
+
+                <!-- صندوق التغذية الراجعة التفاعلي للمثلث -->
+                <div id="triangle-feedback" class="mt-6 p-5 rounded-2xl bg-navy-900 text-white border-r-4 border-gold-400 hidden">
+                    <h5 id="triangle-feedback-title" class="font-bold text-gold-400 text-base mb-1"></h5>
+                    <p id="triangle-feedback-text" class="text-sm text-slate-200 leading-relaxed"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- المحطة الأولى: مقياس اكتشاف الميول والشغف (RIASEC المبسط)  -->
+        <!-- ========================================================= -->
+        <section id="station-1" class="station-section">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+                    <div>
+                        <span class="text-xs font-bold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">المحطة الأولى</span>
+                        <h2 class="text-2xl font-extrabold text-navy-900 mt-2">مقياس اكتشاف الميول والشغف (RIASEC المبسط)</h2>
+                        <p class="text-sm text-slate-600 mt-1">أجب بصدق عن المواقف الثمانية التالية لتكتشف النمط الأقرب لشخصيتك الأكاديمية.</p>
+                    </div>
+                    <div class="bg-slate-100 px-4 py-2 rounded-2xl text-center">
+                        <span class="block text-xs text-slate-500">الأسئلة المجابة</span>
+                        <span id="riasec-answered-count" class="text-lg font-black text-teal-700">0 / 8</span>
+                    </div>
+                </div>
+
+                <!-- حاوية الأسئلة الثمانية -->
+                <div id="riasec-questions-container" class="space-y-6">
+                    <!-- يتم توليد الأسئلة ديناميكياً عبر JS -->
+                </div>
+
+                <!-- زر تحليل النتيجة -->
+                <div class="mt-8 text-center">
+                    <button onclick="calculateRiasecResult()" class="px-8 py-4 rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold shadow-lg transition-all inline-flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-gold-400"></i>
+                        <span>تحليل نمط ميولي الآن</span>
+                    </button>
+                </div>
+
+                <!-- بطاقة نتيجة المقياس الفورية -->
+                <div id="riasec-result-box" class="mt-8 hidden rounded-3xl bg-gradient-to-br from-navy-900 to-teal-900 text-white p-6 sm:p-8 shadow-xl border border-teal-500/40">
+                    <div class="flex flex-col md:flex-row items-center gap-6">
+                        <div class="w-24 h-24 rounded-3xl bg-gold-500 text-navy-950 flex items-center justify-center text-4xl shrink-0 shadow-lg">
+                            <i id="riasec-result-icon" class="fa-solid fa-microscope"></i>
+                        </div>
+                        <div class="flex-grow text-center md:text-right">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gold-400">نمطك السائد هو:</span>
+                            <h3 id="riasec-result-title" class="text-2xl sm:text-3xl font-black mt-1 mb-2"></h3>
+                            <p id="riasec-result-desc" class="text-sm sm:text-base text-slate-200 leading-relaxed mb-4"></p>
+                            <div class="bg-navy-950/50 p-4 rounded-2xl border border-teal-500/30">
+                                <span class="text-xs font-bold text-teal-400 block mb-1">أبرز الكليات والتخصصات المناسبة لك:</span>
+                                <p id="riasec-result-majors" class="text-sm font-bold text-white"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- المحطة الثانية: دليل الكليات والتخصصات الحديثة              -->
+        <!-- ========================================================= -->
+        <section id="station-2" class="station-section">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-6 mb-6">
+                    <div>
+                        <span class="text-xs font-bold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">المحطة الثانية</span>
+                        <h2 class="text-2xl font-extrabold text-navy-900 mt-2">دليل الكليات والتخصصات الحديثة</h2>
+                        <p class="text-sm text-slate-600 mt-1">اختر شعبتك في الثانوية العامة لاستكشاف الكليات المتاحة وفرص عملها المستقبلية.</p>
+                    </div>
+
+                    <!-- أزرار الفلترة حسب الشعبة -->
+                    <div class="flex flex-wrap gap-2" role="group" aria-label="تصفية حسب الشعبة">
+                        <button onclick="filterMajors('all')" id="filter-all" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 text-white shadow">
+                            الكل
+                        </button>
+                        <button onclick="filterMajors('science')" id="filter-science" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-teal-50">
+                            <i class="fa-solid fa-dna ml-1 text-teal-600"></i> علمي علوم
+                        </button>
+                        <button onclick="filterMajors('math')" id="filter-math" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-teal-50">
+                            <i class="fa-solid fa-calculator ml-1 text-amber-600"></i> علمي رياضة
+                        </button>
+                        <button onclick="filterMajors('arts')" id="filter-arts" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-teal-50">
+                            <i class="fa-solid fa-book-open ml-1 text-indigo-600"></i> الشعبة الأدبية
+                        </button>
+                    </div>
+                </div>
+
+                <!-- شبكة بطاقات الكليات -->
+                <div id="majors-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <!-- يتم توليد البطاقات ديناميكياً عبر JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- المحطة الثالثة: محاكي ترتيب الرغبات الذكي (أداة تفاعلية)    -->
+        <!-- ========================================================= -->
+        <section id="station-3" class="station-section">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200">
+                <div class="border-b border-slate-100 pb-5 mb-6">
+                    <span class="text-xs font-bold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">المحطة الثالثة</span>
+                    <h2 class="text-2xl font-extrabold text-navy-900 mt-2">محاكي ترتيب الرغبات الذكي</h2>
+                    <p class="text-sm text-slate-600 mt-1">تدرب عملياً قبل التنسيق الفعلي: اختر 5 رغبات، حدد معاييرك، وارتبها بالأولوية لتحصل على تقييم فوري لذكاء اختياراتك.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- العمود الأيمن: إضافة الرغبات وتحديد المعايير -->
+                    <div class="lg:col-span-5 space-y-5 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                        <h3 class="font-extrabold text-navy-900 text-base flex items-center gap-2">
+                            <i class="fa-solid fa-plus-circle text-teal-600"></i>
+                            1. أضف رغباتك الخمس للتجربة
+                        </h3>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">اختر الكلية / التخصص:</label>
+                            <select id="sim-college-select" class="w-full p-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:outline-none focus:border-teal-600">
+                                <!-- تملأ ديناميكياً -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">النطاق الجغرافي للجامعة:</label>
+                            <select id="sim-geo-select" class="w-full p-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:outline-none focus:border-teal-600">
+                                <option value="A">نطاق جغرافي (أ) - داخل محافظتك</option>
+                                <option value="B">نطاق جغرافي (ب) - محافظة مجاورة</option>
+                                <option value="C">نطاق جغرافي (ج) - محافظة بعيدة (إقليم آخر)</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">درجة ميلك الشخصي:</label>
+                                <select id="sim-passion-select" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold">
+                                    <option value="high">شغف عالٍ جداً</option>
+                                    <option value="medium">ميل متوسط</option>
+                                    <option value="low">لا أميل لها (مجموع فقط)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">فرص سوق العمل:</label>
+                                <select id="sim-market-select" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold">
+                                    <option value="high">مطلوبة بقوة مستقبلاً</option>
+                                    <option value="medium">طلب متوسط</option>
+                                    <option value="low">محدودة / مشبعة</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button onclick="addWishToSimulator()" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-list-ol"></i>
+                            <span>إضافة إلى قائمة الرغبات (<span id="wish-count-badge">0</span>/5)</span>
+                        </button>
+
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                            <i class="fa-solid fa-lightbulb text-gold-600 ml-1"></i>
+                            <strong>تلميح تنسيقي:</strong> في موقع التنسيق الرسمي، يرتب الطالب رغباته بناءً على <strong>الكلية أولاً</strong> (إذا كان يفضل تخصصاً معيناً في أي محافظة) أو <strong>الجامعة أولاً</strong> (إذا كان يفضل البقاء في محافظته)، مع الالتزام بالتوزيع الجغرافي المتدرج (أ ثم ب ثم ج).
+                        </div>
+                    </div>
+
+                    <!-- العمود الأيسر: قائمة الرغبات المرتبة والتقييم الذكي -->
+                    <div class="lg:col-span-7 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-extrabold text-navy-900 text-base flex items-center gap-2">
+                                    <i class="fa-solid fa-arrow-down-1-9 text-gold-600"></i>
+                                    2. قائمة رغباتك (استخدم الأسهم لإعادة الترتيب)
+                                </h3>
+                                <button onclick="clearSimulatorWishes()" class="text-xs font-bold text-rose-600 hover:underline">
+                                    <i class="fa-solid fa-trash-can ml-1"></i> مسح القائمة
+                                </button>
+                            </div>
+
+                            <!-- قائمة الرغبات -->
+                            <div id="simulator-wishes-list" class="space-y-3 min-h-[240px] bg-slate-50/70 p-4 rounded-2xl border-2 border-dashed border-slate-200">
+                                <div class="text-center py-12 text-slate-400">
+                                    <i class="fa-solid fa-clipboard-list text-4xl mb-2"></i>
+                                    <p class="text-sm font-semibold">قائمتك فارغة حالياً.. أضف 5 رغبات من القائمة الجانبية لبدء المحاكاة.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- زر تقييم الترتيب -->
+                        <div class="mt-5">
+                            <button onclick="evaluateSimulatorWishes()" class="w-full py-3.5 rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold text-sm sm:text-base shadow-lg transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-shield-check text-gold-400"></i>
+                                <span>فحص وتقييم ذكاء ترتيب رغباتي</span>
+                            </button>
+                        </div>
+
+                        <!-- نتيجة تقييم المحاكي -->
+                        <div id="simulator-feedback-box" class="mt-5 hidden p-5 rounded-2xl bg-navy-900 text-white border border-teal-500/40 shadow-lg">
+                            <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-3">
+                                <span class="font-bold text-gold-400 text-base"><i class="fa-solid fa-chart-line ml-1"></i> تقرير المستشار الذكي:</span>
+                                <span id="simulator-score-badge" class="px-3 py-1 rounded-full text-xs font-black bg-teal-600 text-white"></span>
+                            </div>
+                            <ul id="simulator-feedback-list" class="space-y-2 text-xs sm:text-sm text-slate-200 list-disc list-inside leading-relaxed">
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- المحطة الرابعة: التقويم النهائي وخطة العمل الشخصية          -->
+        <!-- ========================================================= -->
+        <section id="station-4" class="station-section">
+            <!-- الجزء الأول: التقويم التفاعلي (5 أسئلة) -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 mb-8">
+                <div class="border-b border-slate-100 pb-5 mb-6">
+                    <span class="text-xs font-bold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">المحطة الرابعة - الجزء الأول</span>
+                    <h2 class="text-2xl font-extrabold text-navy-900 mt-2">التقويم الختامي: اختبر وعيك بقواعد التنسيق</h2>
+                    <p class="text-sm text-slate-600 mt-1">أجب عن الأسئلة الخمسة التالية، وستحصل على تغذية راجعة فورية بعد كل إجابة.</p>
+                </div>
+
+                <div id="quiz-container" class="space-y-6">
+                    <!-- يتم توليد الأسئلة ديناميكياً عبر JS -->
+                </div>
+            </div>
+
+            <!-- الجزء الثاني: بطاقة خطة العمل الشخصية القابلة للطباعة والنسخ -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <span class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">مخرجك النهائي</span>
+                        <h3 class="text-2xl font-extrabold text-navy-900 mt-2">بطاقة «خطة اختياري الجامعي»</h3>
+                    </div>
+                    <div class="flex flex-wrap gap-2 no-print">
+                        <button onclick="generateFinalPlanCard()" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow flex items-center gap-2">
+                            <i class="fa-solid fa-rotate"></i> تحديث بيانات البطاقة
+                        </button>
+                        <button onclick="copyPlanToClipboard()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-xs sm:text-sm font-bold shadow flex items-center gap-2">
+                            <i class="fa-solid fa-copy"></i> نسخ الخطة
+                        </button>
+                        <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-600 text-navy-950 text-xs sm:text-sm font-extrabold shadow flex items-center gap-2">
+                            <i class="fa-solid fa-print"></i> طباعة / حفظ PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- البطاقة القابلة للطباعة -->
+                <div id="printable-plan-card" class="rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-teal-950 text-white p-6 sm:p-8 border-2 border-gold-500/50 shadow-2xl">
+                    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-700 pb-5 mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 rounded-2xl bg-gold-500 text-navy-950 flex items-center justify-center text-2xl font-black">
+                                <i class="fa-solid fa-compass"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xl font-black text-white">وثيقة خطة الاختيار الجامعي</h4>
+                                <p class="text-xs text-teal-400">صادرة من برمجية «بوصلة مستقبلي» لطلاب الثانوية العامة</p>
+                            </div>
+                        </div>
+                        <div class="text-left">
+                            <span class="text-xs text-slate-400 block">اسم الطالب / الطالبة:</span>
+                            <span id="plan-student-name" class="text-base sm:text-lg font-extrabold text-gold-400">طالب الثانوية العامة الطموح</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <!-- نمط الميول -->
+                        <div class="bg-navy-800/70 p-5 rounded-2xl border border-slate-700">
+                            <span class="text-xs font-bold text-teal-400 block mb-1"><i class="fa-solid fa-fingerprint ml-1"></i> نمط ميولي السائد (RIASEC):</span>
+                            <p id="plan-riasec-type" class="text-lg font-extrabold text-white mb-2">لم يُستكمل المقياس بعد (ارجع للمحطة 1)</p>
+                            <p id="plan-riasec-majors" class="text-xs text-slate-300 leading-relaxed"></p>
+                        </div>
+
+                        <!-- نتيجة التقويم -->
+                        <div class="bg-navy-800/70 p-5 rounded-2xl border border-slate-700">
+                            <span class="text-xs font-bold text-gold-400 block mb-1"><i class="fa-solid fa-award ml-1"></i> مستوى الوعي بقواعد التنسيق:</span>
+                            <p id="plan-quiz-score" class="text-lg font-extrabold text-white mb-2">0 من 5 نقاط</p>
+                            <p id="plan-golden-advice" class="text-xs text-slate-300 leading-relaxed">احرص دائماً على الموازنة بين شغفك الشخصي، قدراتك الدراسية، واحتياجات سوق العمل المستقبلي.</p>
+                        </div>
+                    </div>
+
+                    <!-- أهم 5 رغبات مختارة في المحاكي -->
+                    <div class="bg-navy-800/70 p-5 rounded-2xl border border-slate-700 mb-6">
+                        <span class="text-xs font-bold text-teal-400 block mb-3"><i class="fa-solid fa-list-check ml-1"></i> أولويات الرغبات المقترحة في خطتي:</span>
+                        <div id="plan-wishes-summary" class="text-sm text-slate-200">
+                            لم يتم ترتيب رغبات في المحاكي بعد (يمكنك إضافتها من المحطة الثالثة).
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between text-xs text-slate-400 pt-3 border-t border-slate-800">
+                        <span>تذكر: النجاح يصنعه تميزك في مجالك وليس اسم الكلية وحدها.</span>
+                        <span id="plan-date" class="text-teal-400 font-semibold"></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- شريط التنقل السفلي الثابت (السابق / القائمة الرئيسية / التالي) -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 sticky bottom-0 z-30 shadow-inner no-print">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <button id="prev-station-btn" onclick="prevStation()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 font-bold text-xs sm:text-sm transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                <i class="fa-solid fa-arrow-right"></i>
+                <span>السابق</span>
+            </button>
+
+            <button onclick="goToStation(0)" class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-gold-400 font-bold text-xs sm:text-sm transition-all flex items-center gap-2">
+                <i class="fa-solid fa-grid-2"></i>
+                <span>القائمة الرئيسية</span>
+            </button>
+
+            <button id="next-station-btn" onclick="nextStation()" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                <span>التالي</span>
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- المنطق البرمجي والتفاعلي الكامل (JavaScript)               -->
+    <!-- ========================================================= -->
+    <script>
+        // ==========================================
+        // 1. إدارة حالة البرمجية والتنقل بين المحطات
+        // ==========================================
+        let currentStation = 0;
+        const totalStations = 5; // من 0 إلى 4
+
+        const stationTitles = [
+            "المحطة 0 من 4: الشاشة الرئيسية والأهداف",
+            "المحطة 1 من 4: مقياس اكتشاف الميول (RIASEC)",
+            "المحطة 2 من 4: دليل الكليات والتخصصات الحديثة",
+            "المحطة 3 من 4: محاكي ترتيب الرغبات الذكي",
+            "المحطة 4 من 4: التقويم الختامي وخطة العمل"
+        ];
+
+        // بيانات الطالب المحفوظة أثناء الجلسة
+        const studentState = {
+            name: "",
+            riasecAnswers: {},
+            riasecResult: null,
+            wishes: [],
+            quizAnswers: {},
+            quizScore: 0
+        };
+
+        // عرض إشعار تفاعلي أنيق بديلاً عن alert()
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast-notification');
+            const box = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+
+            msg.textContent = message;
+            
+            if (type === 'success') {
+                box.className = "flex items-center gap-3 p-4 rounded-2xl shadow-2xl border text-white bg-teal-800 border-teal-400";
+                icon.className = "fa-solid fa-circle-check text-gold-400 text-xl";
+            } else if (type === 'warning') {
+                box.className = "flex items-center gap-3 p-4 rounded-2xl shadow-2xl border text-white bg-amber-800 border-amber-400";
+                icon.className = "fa-solid fa-triangle-exclamation text-gold-300 text-xl";
+            } else {
+                box.className = "flex items-center gap-3 p-4 rounded-2xl shadow-2xl border text-white bg-navy-900 border-teal-500";
+                icon.className = "fa-solid fa-circle-info text-gold-400 text-xl";
+            }
+
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3800);
+        }
+
+        // الانتقال إلى محطة محددة
+        function goToStation(index) {
+            if (index < 0 || index >= totalStations) return;
+
+            // حفظ اسم الطالب إذا تم إدخاله
+            const nameInput = document.getElementById('student-name-input');
+            if (nameInput && nameInput.value.trim() !== "") {
+                studentState.name = nameInput.value.trim();
+            }
+
+            // إخفاء جميع المحطات
+            document.querySelectorAll('.station-section').forEach(sec => sec.classList.remove('active'));
+            
+            // إظهار المحطة المطلوبة
+            document.getElementById(`station-${index}`).classList.add('active');
+            currentStation = index;
+
+            // تحديث شريط التقدم
+            const percent = Math.round(((index + 1) / totalStations) * 100);
+            document.getElementById('progress-label').textContent = stationTitles[index];
+            document.getElementById('progress-percent').textContent = `${percent}%`;
+            document.getElementById('progress-bar-fill').style.width = `${percent}%`;
+
+            // تحديث أزرار التنقل العلوية
+            document.querySelectorAll('.nav-pill').forEach((btn, idx) => {
+                if (idx === index) {
+                    btn.className = "nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-teal-600 text-white shadow";
+                } else {
+                    btn.className = "nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-800 text-slate-300 hover:bg-slate-700";
+                }
+            });
+
+            // تحديث حالة أزرار السابق والتالي السفلية
+            document.getElementById('prev-station-btn').disabled = (index === 0);
+            document.getElementById('next-station-btn').disabled = (index === totalStations - 1);
+
+            // تحديث بطاقة الخطة النهائية تلقائياً عند الوصول للمحطة الرابعة
+            if (index === 4) {
+                generateFinalPlanCard();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextStation() {
+            if (currentStation < totalStations - 1) {
+                goToStation(currentStation + 1);
+            }
+        }
+
+        function prevStation() {
+            if (currentStation > 0) {
+                goToStation(currentStation - 1);
+            }
+        }
+
+        // تفاعل مثلث الاختيار في الشاشة الرئيسية
+        function showTriangleDetail(pillar) {
+            const box = document.getElementById('triangle-feedback');
+            const title = document.getElementById('triangle-feedback-title');
+            const text = document.getElementById('triangle-feedback-text');
+
+            const details = {
+                passion: {
+                    title: "أولاً: الشغف والميول (ماذا تحب؟)",
+                    text: "اختيار كلية لمجرد أن مجموعك يؤهلك لها أو لإرضاء الآخرين دون وجود ميل حقيقي يؤدي غالباً إلى التعثر الدراسي أو تغيير المسار بعد التخرج. اسأل نفسك: هل أطيق القراءة والعمل في هذا المجال لسنوات؟"
+                },
+                skills: {
+                    title: "ثانياً: القدرات والمهارات (ماذا تتقن؟)",
+                    text: "قد تحب مجالاً معيناً، لكن عليك تقييم مهاراتك الحقيقية فيه. مثلاً: الكليات الهندسية والحاسبات تتطلب صبراً على حل المشكلات المنطقية والرياضيات، بينما الكليات الطبية تتطلب قدرة عالية على الاستيعاب المستمر والتعامل الإنساني."
+                },
+                market: {
+                    title: "ثالثاً: سوق العمل المستقبلي (ماذا يحتاج العالم؟)",
+                    text: "العالم يتغير بسرعة بفضل الذكاء الاصطناعي والتحول الرقمي. ابحث عن التخصصات البينية والحديثة التي تجمع بين العلم والتكنولوجيا، وطور مهاراتك الرقمية واللغوية بجانب دراستك الجامعية."
+                }
+            };
+
+            title.textContent = details[pillar].title;
+            text.textContent = details[pillar].text;
+            box.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 2. المحطة الأولى: مقياس الميول (RIASEC المبسط)
+        // ==========================================
+        const riasecQuestions = [
+            {
+                id: 1,
+                text: "عندما تواجه مشكلة تقنية أو جهازاً معطلاً في المنزل، ما أول رد فعل لك؟",
+                options: [
+                    { text: "أحاول فكه وفهم طريقة عمله وإصلاحه بنفسي", type: "engineering" },
+                    { text: "أبحث على الإنترنت عن السبب العلمي وراء المشكلة", type: "scientific" },
+                    { text: "أتواصل مع شخص متخصص وأنسق معه لحلها بسرعة", type: "business" }
+                ]
+            },
+            {
+                id: 2,
+                text: "أي من الأنشطة التالية تشعر أنها الأقرب لمتعتك الشخصية؟",
+                options: [
+                    { text: "إجراء التجارب المعملية واكتشاف أسرار الطبيعة والبيولوجيا", type: "scientific" },
+                    { text: "تصميم فيديو، كتابة قصة، أو ابتكار فكرة إعلانية جذابة", type: "creative" },
+                    { text: "مساعدة صديق في فهم درس صعب أو الاستماع لمشكلاته", type: "educational" }
+                ]
+            },
+            {
+                id: 3,
+                text: "في مشروع جماعي بالمدرسة، ما الدور الذي تفضل توليه؟",
+                options: [
+                    { text: "توزيع المهام وإدارة الفريق وتنظيم الوقت والميزانية", type: "business" },
+                    { text: "تصميم العرض التقديمي وإخراجه بشكل بصري مبهر", type: "creative" },
+                    { text: "جمع المعلومات الدقيقة وتحليل البيانات والأرقام", type: "scientific" }
+                ]
+            },
+            {
+                id: 4,
+                text: "ما أكثر موضوع يشد انتباهك عند تصفح الأخبار أو الفيديوهات العلمية؟",
+                options: [
+                    { text: "الابتكارات الطبية وعلاج الأمراض وصحة الإنسان", type: "medical" },
+                    { text: "الذكاء الاصطناعي والبرمجة والروبوتات والمدن الذكية", type: "engineering" },
+                    { text: "ريادة الأعمال، البورصة، وكيف تنجح الشركات الكبرى", type: "business" }
+                ]
+            },
+            {
+                id: 5,
+                text: "كيف تفضل أن تكون بيئة عملك في المستقبل؟",
+                options: [
+                    { text: "مستشفى، عيادة، أو مركز رعاية صحية لخدمة المرضى", type: "medical" },
+                    { text: "مدرسة، جامعة، أو مؤسسة تنموية لبناء العقول والمجتمع", type: "educational" },
+                    { text: "شركة تكنولوجيا، موقع هندسي، أو مختبر تطوير برمجيات", type: "engineering" }
+                ]
+            },
+            {
+                id: 6,
+                text: "أي عبارة تصف طريقة تفكيرك بشكل أدق؟",
+                options: [
+                    { text: "أحب التفكير المنطقي والعملي وبناء الأشياء الملموسة أو الرقمية", type: "engineering" },
+                    { text: "أحب التعبير الحر والخيال وكسر القوالب التقليدية", type: "creative" },
+                    { text: "أشعر بالسعادة عندما أخفف ألم إنسان أو أساعده على التعافي", type: "medical" }
+                ]
+            },
+            {
+                id: 7,
+                text: "إذا طُلب منك تقديم مبادرة تطوعية، فماذا ستختار؟",
+                options: [
+                    { text: "قافلة طبية للتوعية الصحية والإسعافات الأولية", type: "medical" },
+                    { text: "ورشة لتعليم الأطفال والشباب مهارات القراءة والتفكير", type: "educational" },
+                    { text: "حملة إعلامية مصورة للتوعية بقضية مجتمعية مهمة", type: "creative" }
+                ]
+            },
+            {
+                id: 8,
+                text: "ما الإنجاز الذي تتمنى أن يذكرك الناس به مستقبلاً؟",
+                options: [
+                    { text: "تأسيس مشروع ناجح أو قيادة مؤسسة اقتصادية كبرى", type: "business" },
+                    { text: "اكتشاف علمي أو بحث يضيف معرفة جديدة للبشرية", type: "scientific" },
+                    { text: "تخريج أجيال ناجحة أو ترك أثر تربوي وإنساني في المجتمع", type: "educational" }
+                ]
+            }
+        ];
+
+        const riasecProfiles = {
+            scientific: {
+                title: "النمط العلمي والبحثي (Investigative)",
+                icon: "fa-microscope",
+                desc: "تمتلك عقلاً فضولياً تحليلياً يبحث دائماً عن (لماذا؟ وكيف؟). تستمتع بالبحث والاستقصاء، وفهم الظواهر العلمية والبيولوجية والبيانات العميقة.",
+                majors: "كلية العلوم (برامج التكنولوجيا الحيوية، الكيمياء الحيوية، علوم البيانات)، الزراعة المتطورة، والبحوث العلمية."
+            },
+            engineering: {
+                title: "النمط الهندسي والتقني (Realistic & Tech)",
+                icon: "fa-microchip",
+                desc: "تميل إلى التفكير العملي والتطبيقي وبناء الحلول التقنية. تستمتع بالتعامل مع التكنولوجيا، البرمجة، التصميم الهندسي، والأنظمة الذكية.",
+                majors: "الهندسة، الحاسبات والذكاء الاصطناعي، الجامعات التكنولوجية، والفنون التطبيقية."
+            },
+            medical: {
+                title: "النمط الطبي والرعاية الصحية (Medical & Care)",
+                icon: "fa-stethoscope",
+                desc: "تجمع بين الدقة العلمية والرغبة الصادقة في مساعدة الإنسان وتخفيف آلامه. تتحلى بالمسؤولية والقدرة على العمل في البيئات الصحية.",
+                majors: "الطب البشري، طب الأسنان، الصيدلة الإكلينيكية، العلاج الطبيعي، التمريض، وتكنولوجيا العلوم الصحية."
+            },
+            business: {
+                title: "النمط الإداري والاقتصادي (Enterprising)",
+                icon: "fa-chart-pie",
+                desc: "تمتلك روح المبادرة والقيادة والإقناع. تجيد التخطيط واتخاذ القرارات وفهم لغة المال والأعمال وإدارة المشاريع والمؤسسات.",
+                majors: "التجارة وإدارة الأعمال (شعب اللغات والتمويل)، الاقتصاد والعلوم السياسية، ونظم المعلومات الإدارية."
+            },
+            creative: {
+                title: "النمط الإبداعي والإعلامي (Artistic)",
+                icon: "fa-palette",
+                desc: "تمتلك حساً فنياً وخيالاً خصباً وقدرة على الابتكار والتعبير البصري أو اللغوي. ترفض الروتين وتبدع في صناعة المحتوى والتصميم.",
+                majors: "الإعلام الرقمي، الفنون الجميلة، الفنون التطبيقية، الألسن والترجمة الإبداعية، وتصميم الجرافيك."
+            },
+            educational: {
+                title: "النمط التربوي والإنساني (Social)",
+                icon: "fa-chalkboard-user",
+                desc: "تتميز بالذكاء الاجتماعي والقدرة على التواصل والتعليم والإرشاد. تجد شغفك في تنمية الإنسان وبناء العقول وخدمة المجتمع.",
+                majors: "التربية، تكنولوجيا التعليم، الآداب (علم النفس والاجتماع)، والخدمة الاجتماعية."
+            }
+        };
+
+        function renderRiasecQuestions() {
+            const container = document.getElementById('riasec-questions-container');
+            container.innerHTML = riasecQuestions.map((q, qIndex) => `
+                <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 transition-all" id="q-card-${q.id}">
+                    <p class="font-extrabold text-navy-900 text-sm sm:text-base mb-3">
+                        <span class="inline-block w-7 h-7 rounded-lg bg-navy-900 text-gold-400 text-center leading-7 text-xs ml-2">${qIndex + 1}</span>
+                        ${q.text}
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        ${q.options.map((opt, oIndex) => `
+                            <label onclick="selectRiasecOption(${q.id}, '${opt.type}', this)" class="riasec-opt-${q.id} cursor-pointer p-3.5 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-400 transition-all flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-slate-700">
+                                <input type="radio" name="riasec_q_${q.id}" value="${opt.type}" class="mt-1 accent-teal-600">
+                                <span>${opt.text}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectRiasecOption(questionId, type, labelEl) {
+            studentState.riasecAnswers[questionId] = type;
+            
+            // تحديث التنسيق البصري للخيار المختار
+            document.querySelectorAll(`.riasec-opt-${questionId}`).forEach(el => {
+                el.classList.remove('border-teal-600', 'bg-teal-50/70', 'text-navy-900');
+                el.classList.add('border-slate-200', 'bg-white');
+            });
+            labelEl.classList.remove('border-slate-200', 'bg-white');
+            labelEl.classList.add('border-teal-600', 'bg-teal-50/70', 'text-navy-900');
+
+            // تحديث العداد
+            const count = Object.keys(studentState.riasecAnswers).length;
+            document.getElementById('riasec-answered-count').textContent = `${count} / 8`;
+        }
+
+        function calculateRiasecResult() {
+            const answeredCount = Object.keys(studentState.riasecAnswers).length;
+            if (answeredCount < 8) {
+                showToast(`يرجى الإجابة على جميع الأسئلة الثمانية أولاً (أجبت على ${answeredCount} من 8).`, 'warning');
+                return;
+            }
+
+            // حساب النقاط لكل نمط
+            const scores = { scientific: 0, engineering: 0, medical: 0, business: 0, creative: 0, educational: 0 };
+            Object.values(studentState.riasecAnswers).forEach(type => {
+                scores[type]++;
+            });
+
+            // تحديد النمط الأعلى
+            let topType = 'scientific';
+            let maxScore = -1;
+            for (const [type, score] of Object.entries(scores)) {
+                if (score > maxScore) {
+                    maxScore = score;
+                    topType = type;
+                }
+            }
+
+            const profile = riasecProfiles[topType];
+            studentState.riasecResult = profile;
+
+            // عرض النتيجة
+            document.getElementById('riasec-result-icon').className = `fa-solid ${profile.icon}`;
+            document.getElementById('riasec-result-title').textContent = profile.title;
+            document.getElementById('riasec-result-desc').textContent = profile.desc;
+            document.getElementById('riasec-result-majors').textContent = profile.majors;
+
+            const resultBox = document.getElementById('riasec-result-box');
+            resultBox.classList.remove('hidden');
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showToast("تم تحليل ميولك بنجاح! يمكنك الآن استكشاف الكليات المناسبة في المحطة الثانية.", "success");
+        }
+
+        // ==========================================
+        // 3. المحطة الثانية: دليل الكليات والتخصصات الحديثة
+        // ==========================================
+        const collegesDirectory = [
+            {
+                name: "الحاسبات والذكاء الاصطناعي",
+                branch: ["science", "math"],
+                branchLabel: "علمي رياضة + علمي علوم",
+                badgeColor: "bg-teal-100 text-teal-800",
+                icon: "fa-robot",
+                study: "تطوير البرمجيات، تعلم الآلة، الأمن السيبراني، وتحليل البيانات الضخمة (4 سنوات).",
+                jobs: "مهندس ذكاء اصطناعي، مطور تطبيقات، محلل بيانات، خبير أمن معلومات."
+            },
+            {
+                name: "الطب البشري والعلوم الصحية",
+                branch: ["science"],
+                branchLabel: "علمي علوم",
+                badgeColor: "bg-emerald-100 text-emerald-800",
+                icon: "fa-heart-pulse",
+                study: "العلوم الطبية الإكلينيكية والتشخيص والعلاج والتدريب بالمستشفيات الجامعية (5 سنوات + سنتين امتياز).",
+                jobs: "طبيب بشري في التخصصات المختلفة، باحث طبي، إدارة المستشفيات."
+            },
+            {
+                name: "التكنولوجيا الحيوية (Biotechnology)",
+                branch: ["science"],
+                branchLabel: "علمي علوم",
+                badgeColor: "bg-cyan-100 text-cyan-800",
+                icon: "fa-dna",
+                study: "دمج البيولوجيا مع التكنولوجيا في مجالات الهندسة الوراثية، الأدوية، والزراعة الذكية (4 سنوات).",
+                jobs: "باحث في شركات الأدوية واللقاحات، معامل التحاليل الجينية، والمراكز البحثية."
+            },
+            {
+                name: "الهندسة والجامعات التكنولوجية",
+                branch: ["math"],
+                branchLabel: "علمي رياضة",
+                badgeColor: "bg-amber-100 text-amber-800",
+                icon: "fa-gears",
+                study: "هندسة الميكاترونكس، الطاقة المتجددة، العمارة، والاتصالات (5 سنوات للهندسة / 4 للتكنولوجية).",
+                jobs: "مهندس تصميم وتنفيذ، مهندس طاقة نظيفة، إدارة المشروعات الصناعية."
+            },
+            {
+                name: "الإعلام الرقمي وصناعة المحتوى",
+                branch: ["arts", "science", "math"],
+                branchLabel: "أدبي وعلمي",
+                badgeColor: "bg-indigo-100 text-indigo-800",
+                icon: "fa-photo-film",
+                study: "الصحافة الإلكترونية، الإنتاج التلفزيوني، التسويق الرقمي، وإدارة منصات التواصل (4 سنوات).",
+                jobs: "صانع محتوى رقمي، أخصائي تسويق إلكتروني، معد ومخرج برامج، مدير علاقات عامة."
+            },
+            {
+                name: "تكنولوجيا التعليم والتربية",
+                branch: ["arts", "science", "math"],
+                branchLabel: "أدبي وعلمي",
+                badgeColor: "bg-purple-100 text-purple-800",
+                icon: "fa-laptop-code",
+                study: "تصميم البرمجيات التعليمية، التعليم الإلكتروني، التربوي وعلم النفس التربوي (4 سنوات).",
+                jobs: "مصمم تعليمي، مطور منصات تعليمية، معلم، أخصائي تكنولوجيا تعليم."
+            },
+            {
+                name: "الاقتصاد والعلوم السياسية والتجارة",
+                branch: ["arts", "math", "science"],
+                branchLabel: "أدبي وعلمي",
+                badgeColor: "bg-blue-100 text-blue-800",
+                icon: "fa-chart-line",
+                study: "التمويل والاستثمار، المحاسبة، التحليل الاقتصادي، والعلاقات الدولية (4 سنوات).",
+                jobs: "محلل مالي، مصرفي، خبير اقتصادي، رائد أعمال، العمل الدبلوماسي."
+            },
+            {
+                name: "الألسن واللغات والترجمة الفورية",
+                branch: ["arts", "science", "math"],
+                branchLabel: "أدبي وعلمي",
+                badgeColor: "bg-rose-100 text-rose-800",
+                icon: "fa-language",
+                study: "إتقان اللغات الأجنبية، الترجمة التحريرية والفورية، واللغويات الحاسوبية (4 سنوات).",
+                jobs: "مترجم فوري، أخصائي توطين برمجيات، العمل في السياحة والشركات الدولية."
+            },
+            {
+                name: "الصيدلة الإكلينيكية والعلاج الطبيعي",
+                branch: ["science"],
+                branchLabel: "علمي علوم",
+                badgeColor: "bg-teal-100 text-teal-800",
+                icon: "fa-pills",
+                study: "تصنيع الدواء والرعاية الصيدلية أو التأهيل الحركي والعلاج الطبيعي (5 سنوات + سنة امتياز).",
+                jobs: "صيدلي إكلينيكي، أخصائي علاج طبيعي وتأهيل رياضي، العمل بشركات الدواء."
+            }
+        ];
+
+        function renderColleges(filter = 'all') {
+            const grid = document.getElementById('majors-grid');
+            const filtered = filter === 'all' 
+                ? collegesDirectory 
+                : collegesDirectory.filter(c => c.branch.includes(filter));
+
+            grid.innerHTML = filtered.map(col => `
+                <div class="rounded-2xl bg-slate-50 border border-slate-200 hover:border-teal-500 p-5 flex flex-col justify-between transition-all hover:shadow-md">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="w-11 h-11 rounded-xl bg-navy-900 text-gold-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid ${col.icon}"></i>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${col.badgeColor}">${col.branchLabel}</span>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-navy-900 mb-2">${col.name}</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                            <strong class="text-navy-800">طبيعة الدراسة:</strong> ${col.study}
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-slate-200/80">
+                        <span class="text-xs font-bold text-teal-700 block mb-1"><i class="fa-solid fa-briefcase ml-1"></i> فرص العمل المستقبلية:</span>
+                        <p class="text-xs font-semibold text-slate-700 leading-relaxed">${col.jobs}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterMajors(branch) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = "filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-teal-50";
+            });
+            document.getElementById(`filter-${branch}`).className = "filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-navy-900 text-white shadow";
+            renderColleges(branch);
+        }
+
+        // ==========================================
+        // 4. المحطة الثالثة: محاكي ترتيب الرغبات الذكي
+        // ==========================================
+        function populateSimulatorDropdown() {
+            const select = document.getElementById('sim-college-select');
+            select.innerHTML = collegesDirectory.map(col => 
+                `<option value="${col.name}">${col.name}</option>`
+            ).join('');
+        }
+
+        function addWishToSimulator() {
+            if (studentState.wishes.length >= 5) {
+                showToast("لقد وصلت للحد الأقصى في المحاكي (5 رغبات). يمكنك إعادة ترتيبها أو حذف إحداها.", "warning");
+                return;
+            }
+
+            const college = document.getElementById('sim-college-select').value;
+            const geo = document.getElementById('sim-geo-select').value;
+            const passion = document.getElementById('sim-passion-select').value;
+            const market = document.getElementById('sim-market-select').value;
+
+            // منع تكرار نفس الكلية بنفس النطاق
+            const exists = studentState.wishes.some(w => w.college === college && w.geo === geo);
+            if (exists) {
+                showToast("هذه الرغبة بنفس النطاق الجغرافي مضافة بالفعل في قائمتك!", "warning");
+                return;
+            }
+
+            studentState.wishes.push({ college, geo, passion, market });
+            renderSimulatorWishes();
+            showToast(`تمت إضافة "${college}" إلى قائمة رغباتك.`, "success");
+        }
+
+        function renderSimulatorWishes() {
+            const list = document.getElementById('simulator-wishes-list');
+            document.getElementById('wish-count-badge').textContent = studentState.wishes.length;
+
+            if (studentState.wishes.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-clipboard-list text-4xl mb-2"></i>
+                        <p class="text-sm font-semibold">قائمتك فارغة حالياً.. أضف 5 رغبات من القائمة الجانبية لبدء المحاكاة.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const geoLabels = { A: "نطاق (أ)", B: "نطاق (ب)", C: "نطاق (ج)" };
+            const passionLabels = { high: "شغف عالٍ", medium: "ميل متوسط", low: "مجموع فقط" };
+            const marketLabels = { high: "سوق عمل قوي", medium: "طلب متوسط", low: "سوق مشبع" };
+
+            list.innerHTML = studentState.wishes.map((w, idx) => `
+                <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-navy-900 text-gold-400 font-black text-sm flex items-center justify-center shrink-0">
+                            ${idx + 1}
+                        </span>
+                        <div>
+                            <h4 class="font-extrabold text-navy-900 text-xs sm:text-sm">${w.college}</h4>
+                            <div class="flex flex-wrap gap-1.5 mt-1">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${geoLabels[w.geo]}</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded ${w.passion === 'high' ? 'bg-teal-100 text-teal-800' : w.passion === 'low' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${passionLabels[w.passion]}</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-800">${marketLabels[w.market]}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button onclick="moveWish(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-teal-100 text-navy-900 disabled:opacity-30 flex items-center justify-center" title="تحريك لأعلى">
+                            <i class="fa-solid fa-chevron-up text-xs"></i>
+                        </button>
+                        <button onclick="moveWish(${idx}, 1)" ${idx === studentState.wishes.length - 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-teal-100 text-navy-900 disabled:opacity-30 flex items-center justify-center" title="تحريك لأسفل">
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </button>
+                        <button onclick="removeWish(${idx})" class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center mr-1" title="حذف">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function moveWish(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= studentState.wishes.length) return;
+            const temp = studentState.wishes[index];
+            studentState.wishes[index] = studentState.wishes[newIndex];
+            studentState.wishes[newIndex] = temp;
+            renderSimulatorWishes();
+        }
+
+        function removeWish(index) {
+            studentState.wishes.splice(index, 1);
+            renderSimulatorWishes();
+        }
+
+        function clearSimulatorWishes() {
+            studentState.wishes = [];
+            renderSimulatorWishes();
+            document.getElementById('simulator-feedback-box').classList.add('hidden');
+        }
+
+        function evaluateSimulatorWishes() {
+            if (studentState.wishes.length < 3) {
+                showToast("أضف 3 رغبات على الأقل (ويُفضل 5) لنتمكن من تقييم ترتيبك بدقة.", "warning");
+                return;
+            }
+
+            let score = 100;
+            const feedback = [];
+
+            // 1. فحص الرغبة الأولى (الميل الشخصي)
+            if (studentState.wishes[0].passion === 'low') {
+                score -= 25;
+                feedback.push("⚠️ <strong>تنبيه في الرغبة الأولى:</strong> وضعت كلية لا تميل إليها في المرتبة الأولى لمجرد المجموع! تذكر أن الرغبة الأولى هي الأهم في تحديد مسارك.");
+            } else if (studentState.wishes[0].passion === 'high') {
+                feedback.push("✅ <strong>بداية ممتازة:</strong> رغبتك الأولى متوافقة تماماً مع شغفك وميولك الشخصية.");
+            }
+
+            // 2. فحص التوزيع الجغرافي لنفس الكلية
+            const seenColleges = {};
+            let geoError = false;
+            studentState.wishes.forEach(w => {
+                if (seenColleges[w.college]) {
+                    const prevGeo = seenColleges[w.college];
+                    if ((prevGeo === 'B' && w.geo === 'A') || (prevGeo === 'C' && (w.geo === 'A' || w.geo === 'B'))) {
+                        geoError = true;
+                    }
+                }
+                seenColleges[w.college] = w.geo;
+            });
+
+            if (geoError) {
+                score -= 25;
+                feedback.push("❌ <strong>خطأ توزيع جغرافي:</strong> وضعت نطاقاً جغرافياً بعيداً (ب أو ج) قبل النطاق الجغرافي (أ) لنفس الكلية. في التنسيق الفعلي يجب البدء بنطاق (أ) ثم (ب) ثم (ج).");
+            } else {
+                feedback.push("✅ <strong>التوزيع الجغرافي سليم:</strong> ترتيبك يحترم قواعد التدرج الجغرافي.");
+            }
+
+            // 3. فحص فرص سوق العمل
+            const hasStrongMarket = studentState.wishes.slice(0, 3).some(w => w.market === 'high');
+            if (!hasStrongMarket) {
+                score -= 15;
+                feedback.push("💡 <strong>نصيحة مستقبلية:</strong> رغباتك الثلاث الأولى تفتقر لتخصص ذي طلب مرتفع في سوق العمل المستقبلي؛ فكر في إضافة تخصص تكنولوجي أو حديث ضمن أولوياتك.");
+            } else {
+                feedback.push("✅ <strong>نظرة مستقبلية ذكية:</strong> اختياراتك الأولى تضم تخصصات مطلوبة بقوة في سوق العمل.");
+            }
+
+            // 4. فحص الاغتراب المبكر
+            if (studentState.wishes[0].geo === 'C') {
+                score -= 10;
+                feedback.push("ℹ️ <strong>ملاحظة حول الاغتراب:</strong> رغبتك الأولى في نطاق (ج) بعيداً عن محافظتك؛ تأكد من موافقة الأسرة وتوافر السكن الجامعي قبل اعتمادها.");
+            }
+
+            score = Math.max(score, 40);
+            document.getElementById('simulator-score-badge').textContent = `تقييم الترتيب: ${score}%`;
+            document.getElementById('simulator-feedback-list').innerHTML = feedback.map(item => `<li>${item}</li>`).join('');
+            
+            const fbBox = document.getElementById('simulator-feedback-box');
+            fbBox.classList.remove('hidden');
+            fbBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // ==========================================
+        // 5. المحطة الرابعة: التقويم الختامي وخطة العمل
+        // ==========================================
+        const finalQuizQuestions = [
+            {
+                id: 1,
+                question: "1. (صح أم خطأ): يجب أن يرتب الطالب رغباته في التنسيق بناءً على مجموع الكلية الأعلى في العام السابق فقط، حتى لو كان لا يحب دراستها.",
+                options: [
+                    { text: "خطأ", correct: true },
+                    { text: "صح", correct: false }
+                ],
+                feedbackCorrect: "أحسنت! الاختيار بناءً على المجموع فقط (كليات القمة الوهمية) دون شغف أو قدرة هو أكبر خطأ يقع فيه الطلاب.",
+                feedbackWrong: "إجابة غير دقيقة؛ الترتيب الصحيح يعتمد على رغبتك الحقيقية وميولك أولاً، فالتنسيق يوزعك على أول رغبة تناسب مجموعك."
+            },
+            {
+                id: 2,
+                question: "2. ما المقصود بقاعدة التوزيع الجغرافي في تنسيق الجامعات المصرية؟",
+                options: [
+                    { text: "اختيار الكليات الأقرب لمحافظة الطالب (نطاق أ) قبل الجامعات الأبعد (ب ثم ج)", correct: true },
+                    { text: "اختيار الكليات الموجودة في القاهرة والإسكندرية فقط", correct: false },
+                    { text: "ترتيب الكليات أبجدياً حسب اسم الجامعة", correct: false }
+                ],
+                feedbackCorrect: "ممتاز! يلتزم الطالب باختيار الكليات في النطاق الجغرافي (أ) أولاً قبل الانتقال للنطاق (ب) ثم (ج).",
+                feedbackWrong: "تذكر: التوزيع الجغرافي يلزمك باختيار جامعات محافظتك (نطاق أ) قبل المحافظات المجاورة (ب) والبعيدة (ج)."
+            },
+            {
+                id: 3,
+                question: "3. يتكون مثلث الاختيار الجامعي السليم من ثلاثة أركان أساسية هي:",
+                options: [
+                    { text: "الشغف والميول + القدرات والمهارات + احتياجات سوق العمل", correct: true },
+                    { text: "رأي الأصدقاء + مجموع الدرجات + قرب المسافة فقط", correct: false },
+                    { text: "اسم الكلية + سهولة الامتحانات + عدم الحضور", correct: false }
+                ],
+                feedbackCorrect: "رائع! التوازن بين ما تحب، وما تتقن، وما يحتاجه سوق العمل هو سر التفوق المهني.",
+                feedbackWrong: "راجع مثلث الاختيار في البداية: الأركان الثلاثة هي (الشغف، القدرات، وسوق العمل)."
+            },
+            {
+                id: 4,
+                question: "4. (صح أم خطأ): البرامج المميزة والكليات التكنولوجية الحديثة توفر فرص عمل تنافسية جداً في مجالات الذكاء الاصطناعي والتكنولوجيا الحيوية.",
+                options: [
+                    { text: "صح", correct: true },
+                    { text: "خطأ", correct: false }
+                ],
+                feedbackCorrect: "بالفعل! التخصصات الحديثة والبينية تواكب التحول الرقمي وتفتح آفاقاً واسعة محلياً ودولياً.",
+                feedbackWrong: "الصحيح أن التخصصات التكنولوجية الحديثة أصبحت من أكثر المجالات طلباً في سوق العمل."
+            },
+            {
+                id: 5,
+                question: "5. قبل تسجيل الرغبات على موقع التنسيق الإلكتروني، ما الخطوة الأهم التي يجب القيام بها؟",
+                options: [
+                    { text: "إعداد مسودة ورقية مرتبة ومراجعة دليل الكليات وشروط القدرات والتوزيع الجغرافي", correct: true },
+                    { text: "كتابة 5 رغبات فقط وترك باقي الخانات فارغة", correct: false },
+                    { text: "إعطاء الرقم السري لأي شخص غريب ليرتب الرغبات بدلاً منك", correct: false }
+                ],
+                feedbackCorrect: "إجابة نموذجية! التحضير المسبق ومليء جميع الرغبات (75 رغبة) يحميك من الاستنفاد والأخطاء المتسرعة.",
+                feedbackWrong: "انتبه: يجب ملء جميع الرغبات بعناية في مسودة مسبقة والحفاظ على سرية رقمك السري."
+            }
+        ];
+
+        function renderFinalQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = finalQuizQuestions.map(q => `
+                <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+                    <p class="font-extrabold text-navy-900 text-sm sm:text-base mb-3">${q.question}</p>
+                    <div class="space-y-2">
+                        ${q.options.map((opt, idx) => `
+                            <button onclick="answerFinalQuiz(${q.id}, ${idx}, this)" class="quiz-btn-${q.id} w-full text-right p-3.5 rounded-xl bg-white border-2 border-slate-200 hover:border-teal-500 font-semibold text-xs sm:text-sm text-slate-700 transition-all flex items-center justify-between">
+                                <span>${opt.text}</span>
+                                <i class="fa-regular fa-circle text-slate-400"></i>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="quiz-fb-${q.id}" class="mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-bold hidden"></div>
+                </div>
+            `).join('');
+        }
+
+        function answerFinalQuiz(qId, optIndex, btnEl) {
+            const q = finalQuizQuestions.find(item => item.id === qId);
+            const selectedOpt = q.options[optIndex];
+            
+            // تسجيل الإجابة
+            studentState.quizAnswers[qId] = selectedOpt.correct;
+
+            // إعادة حساب النتيجة الكلية
+            let score = 0;
+            Object.values(studentState.quizAnswers).forEach(isCorrect => {
+                if (isCorrect) score++;
+            });
+            studentState.quizScore = score;
+
+            // تعطيل أزرار هذا السؤال بعد الإجابة وتلوينها
+            document.querySelectorAll(`.quiz-btn-${qId}`).forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-teal-500');
+                if (q.options[idx].correct) {
+                    btn.className = `quiz-btn-${qId} w-full text-right p-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-500 font-bold text-xs sm:text-sm text-emerald-900 flex items-center justify-between`;
+                    btn.querySelector('i').className = "fa-solid fa-circle-check text-emerald-600 text-base";
+                } else if (idx === optIndex && !selectedOpt.correct) {
+                    btn.className = `quiz-btn-${qId} w-full text-right p-3.5 rounded-xl bg-rose-50 border-2 border-rose-500 font-bold text-xs sm:text-sm text-rose-900 flex items-center justify-between`;
+                    btn.querySelector('i').className = "fa-solid fa-circle-xmark text-rose-600 text-base";
+                }
+            });
+
+            // عرض التغذية الراجعة الفورية للسؤال
+            const fbBox = document.getElementById(`quiz-fb-${qId}`);
+            if (selectedOpt.correct) {
+                fbBox.className = "mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900 border border-emerald-300";
+                fbBox.innerHTML = `<i class="fa-solid fa-sparkles ml-1 text-emerald-700"></i> ${q.feedbackCorrect}`;
+            } else {
+                fbBox.className = "mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-300";
+                fbBox.innerHTML = `<i class="fa-solid fa-lightbulb ml-1 text-amber-700"></i> ${q.feedbackWrong}`;
+            }
+
+            // تحديث بطاقة الخطة النهائية
+            generateFinalPlanCard();
+        }
+
+        function generateFinalPlanCard() {
+            // تحديث الاسم
+            const nameInput = document.getElementById('student-name-input');
+            const finalName = (nameInput && nameInput.value.trim()) ? nameInput.value.trim() : (studentState.name || "طالب الثانوية العامة الطموح");
+            document.getElementById('plan-student-name').textContent = finalName;
+
+            // تحديث نمط الميول
+            if (studentState.riasecResult) {
+                document.getElementById('plan-riasec-type').textContent = studentState.riasecResult.title;
+                document.getElementById('plan-riasec-majors').textContent = `التخصصات المقترحة: ${studentState.riasecResult.majors}`;
+            }
+
+            // تحديث نتيجة التقويم
+            document.getElementById('plan-quiz-score').textContent = `${studentState.quizScore} من 5 نقاط`;
+            const adviceEl = document.getElementById('plan-golden-advice');
+            if (studentState.quizScore === 5) {
+                adviceEl.textContent = "مستوى وعي ممتاز! أنت جاهز تماماً لترتيب رغباتك بثقة وعلمية دون التأثر بالشائعات.";
+            } else if (studentState.quizScore >= 3) {
+                adviceEl.textContent = "وعي جيد جداً! تذكر دائماً البدء بالنطاق الجغرافي (أ) وموازنة شغفك مع احتياجات سوق العمل.";
+            } else {
+                adviceEl.textContent = "ننصحك بمراجعة أسئلة التقويم أعلاه لتجنب أخطاء التوزيع الجغرافي أو الاختيار بناءً على المجموع فقط.";
+            }
+
+            // تحديث الرغبات المختارة
+            const wishesSummaryEl = document.getElementById('plan-wishes-summary');
+            if (studentState.wishes.length > 0) {
+                const geoLabels = { A: "نطاق أ", B: "نطاق ب", C: "نطاق ج" };
+                wishesSummaryEl.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        ${studentState.wishes.map((w, i) => `
+                            <div class="flex items-center gap-2 bg-navy-900/90 px-3 py-2 rounded-xl border border-slate-700">
+                                <span class="w-6 h-6 rounded-md bg-gold-500 text-navy-950 font-black text-xs flex items-center justify-center">${i + 1}</span>
+                                <span class="font-bold text-xs text-white">${w.college} <span class="text-teal-400">(${geoLabels[w.geo]})</span></span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // تاريخ اليوم
+            const today = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('plan-date').textContent = `تاريخ الإصدار: ${today}`;
+        }
+
+        // نسخ نص الخطة إلى الحافظة باستخدام document.execCommand('copy') لضمان التوافق
+        function copyPlanToClipboard() {
+            const name = document.getElementById('plan-student-name').textContent;
+            const riasec = document.getElementById('plan-riasec-type').textContent;
+            const majors = document.getElementById('plan-riasec-majors').textContent;
+            const score = document.getElementById('plan-quiz-score').textContent;
+            
+            let wishesText = "لم تُحدد رغبات بعد";
+            if (studentState.wishes.length > 0) {
+                wishesText = studentState.wishes.map((w, i) => `${i + 1}. ${w.college} (نطاق ${w.geo})`).join('\n');
+            }
+
+            const fullText = `🧭 وثيقة خطة الاختيار الجامعي - بوصلة مستقبلي\n` +
+                             `👤 الطالب: ${name}\n` +
+                             `🎯 نمط الميول: ${riasec}\n` +
+                             `📚 ${majors}\n` +
+                             `🏆 درجة الوعي بالتنسيق: ${score}\n` +
+                             `📋 أولويات الرغبات المقترحة:\n${wishesText}`;
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = fullText;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("تم نسخ خطة اختيارك الجامعي بنجاح! يمكنك لصقها ومشاركتها الآن.", "success");
+            } catch (err) {
+                showToast("تعذر النسخ التلقائي، يمكنك استخدام زر الطباعة أو الحفظ كملف PDF.", "warning");
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        // ==========================================
+        // 6. التهيئة الأولية عند تحميل الصفحة
+        // ==========================================
+        window.onload = function() {
+            renderRiasecQuestions();
+            renderColleges('all');
+            populateSimulatorDropdown();
+            renderFinalQuiz();
+            generateFinalPlanCard();
+        };
+    </script>
+</body>
+</html>
